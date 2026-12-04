@@ -1,6 +1,9 @@
 import { to } from './paths';
 
-const API = (import.meta.env.PUBLIC_API_BASE_URL || '').replace(/\/$/, '');
+// The Spring Boot API on Render (database: Neon Postgres).
+// PUBLIC_API_BASE_URL overrides it, e.g. http://localhost:8080 while developing.
+const DEFAULT_API = 'https://razi-expense-api-51jr.onrender.com';
+const API = (import.meta.env.PUBLIC_API_BASE_URL || DEFAULT_API).replace(/\/$/, '');
 export const apiConfigured = Boolean(API);
 
 const TOKEN = 'et.token';

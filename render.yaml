@@ -1,4 +1,6 @@
 # Render Blueprint for the Expense Tracker API.
+# The live API is deployed from the Blueprint in razi-king/Portfolio (razi-expense-api);
+# this file is for deploying the API on its own.
 # Render dashboard → New → Blueprint → pick this repo, then fill in the secrets.
 services:
   - type: web
@@ -11,7 +13,7 @@ services:
     autoDeploy: true
     envVars:
       - key: CORS_ALLOWED_ORIGINS
-        value: https://razi-king.github.io
+        value: https://razi-king.github.io,https://raziking.com,https://www.raziking.com
       - key: DATABASE_URL     # jdbc:postgresql://<neon-host>/<db>?sslmode=require
         sync: false
       - key: DB_USERNAME
