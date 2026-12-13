@@ -30,3 +30,14 @@ export const shiftMonth = (ym, delta) => {
 };
 export const dateLabel = (iso) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+// Group amounts travel as integer paise so splits stay exact.
+export const rupees = (paise) => money(Number(paise || 0) / 100);
+/** "1,249.5" → 124950; null when it isn't a valid amount with at most 2 decimals. */
+export const toPaise = (text) => {
+  const s = String(text ?? '').replace(/[,\s₹]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const [whole, frac = ''] = s.split('.');
+  return Number(whole) * 100 + Number((frac + '00').slice(0, 2));
+};
+export const pct = (n) => `${Math.round(n)}%`;
