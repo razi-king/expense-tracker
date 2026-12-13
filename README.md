@@ -36,10 +36,10 @@ Group amounts are integer paise end to end. [`Splitter`](expense-tracker-backend
 | Two identical coffees on one statement | Each line's fingerprint includes its position among identical lines, so both import |
 
 ### Statement import that understands Indian bank CSVs
-[`StatementParser`](expense-tracker-backend/src/main/java/com/example/expensetracker/imports/StatementParser.java) finds the header row under the bank's preamble and handles separate withdrawal/deposit columns, Dr/Cr type columns and signed amounts. It reads Indian digit grouping (`1,23,456.50`) and eight date formats. [`Categorizer`](expense-tracker-backend/src/main/java/com/example/expensetracker/imports/Categorizer.java) turns `UPI/412345678901/SWIGGY INSTAMART/swiggy@icici/Pay` into *Swiggy Instamart*. Categories follow how **you** filed that merchant before, and keyword rules apply only when it's new. The preview flags lines already imported, and likely duplicates of something you typed in by hand. Nothing is saved until you confirm.
+[`StatementParser`](expense-tracker-backend/src/main/java/com/example/expensetracker/imports/StatementParser.java) finds the header row under the bank's preamble and handles separate withdrawal/deposit columns, Dr/Cr type columns and signed amounts. It reads Indian digit grouping (`1,23,456.50`) and a dozen date formats. [`Categorizer`](expense-tracker-backend/src/main/java/com/example/expensetracker/imports/Categorizer.java) turns `UPI/412345678901/SWIGGY INSTAMART/swiggy@icici/Pay` into *Swiggy Instamart*. Categories follow how **you** filed that merchant before, and keyword rules apply only when it's new. The preview flags lines already imported, and likely duplicates of something you typed in by hand. Nothing is saved until you confirm.
 
 ### Budgets and insights compare you with yourself
-Budgets project month-end spend from the current run rate, rank the riskiest first, and say how much per day is left. Insights flag a category as unusual only when it's well outside your own last six months (z-score, with a floor for flat histories), and show top merchants, a weekday pattern and the share of fixed costs.
+Budgets project month-end spend from the current run rate, rank the riskiest first, and say how much per day is left. Insights flag a category as unusual only when it's more than two standard deviations and at least ₹500 above your own recent months, so small or new categories don't raise false alarms, and show top merchants, a weekday pattern and the share of fixed costs.
 
 ## Features
 
