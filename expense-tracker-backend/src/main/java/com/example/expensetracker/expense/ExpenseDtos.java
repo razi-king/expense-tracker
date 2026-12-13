@@ -31,9 +31,11 @@ public final class ExpenseDtos {
 			String note) {
 	}
 
-	public record ExpenseResponse(Long id, String title, BigDecimal amount, Category category, LocalDate date, String note) {
-		static ExpenseResponse of(Expense e) {
-			return new ExpenseResponse(e.getId(), e.getTitle(), e.getAmount(), e.getCategory(), e.getSpentOn(), e.getNote());
+	public record ExpenseResponse(Long id, String title, BigDecimal amount, Category category, LocalDate date, String note,
+			Expense.Source source) {
+		public static ExpenseResponse of(Expense e) {
+			return new ExpenseResponse(e.getId(), e.getTitle(), e.getAmount(), e.getCategory(), e.getSpentOn(), e.getNote(),
+					e.getSource() == null ? Expense.Source.MANUAL : e.getSource());
 		}
 	}
 

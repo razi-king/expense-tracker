@@ -40,6 +40,11 @@ public class GlobalExceptionHandler {
 		return of(HttpStatus.BAD_REQUEST, "bad_request", "The request could not be read. Check the values you sent.", null);
 	}
 
+	@ExceptionHandler(BadRequestException.class)
+	ResponseEntity<ApiError> badRequestMessage(BadRequestException ex) {
+		return of(HttpStatus.BAD_REQUEST, "bad_request", ex.getMessage(), null);
+	}
+
 	@ExceptionHandler(BadCredentialsException.class)
 	ResponseEntity<ApiError> badCredentials() {
 		return of(HttpStatus.UNAUTHORIZED, "invalid_credentials", "Wrong username or password.", null);
@@ -58,6 +63,12 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(ConflictException.class)
 	ResponseEntity<ApiError> conflict(ConflictException ex) {
 		return of(HttpStatus.CONFLICT, "conflict", ex.getMessage(), null);
+	}
+
+	/** A unique key caught a race (e.g. the same thing created twice at once). */
+	@ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+	ResponseEntity<ApiError> integrity() {
+		return of(HttpStatus.CONFLICT, "conflict", "That clashed with another change made at the same moment. Please try again.", null);
 	}
 
 	@ExceptionHandler(NoResourceFoundException.class)
