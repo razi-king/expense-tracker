@@ -36,7 +36,7 @@ class StatementParserTest {
 	void readsATypeColumnAndManyDateFormats() {
 		String csv = """
 				Txn Date,Description,Amount,Type
-				01 Dec 2026,"Zomato ""Gold""",450.00,DR
+				01 Dec 2026,\"Zomato \"\"Gold\"\"\",450.00,DR
 				05-Dec-2026,Refund Amazon,999,CR
 				2026-12-06,Netflix,"₹649",Dr
 				2026-12-25,Future thing,10,DR
