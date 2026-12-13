@@ -41,3 +41,9 @@ jobs:
         run: mvn -B package
       - name: Build Docker image
         run: docker build -t expense-tracker-api .
+      - name: Keep the built jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: expense-tracker-api
+          path: expense-tracker-backend/target/*.jar
+          retention-days: 7
