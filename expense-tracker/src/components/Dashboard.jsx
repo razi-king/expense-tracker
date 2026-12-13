@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import ExpenseDialog from './ExpenseDialog';
+import AppShell from './AppShell';
+import { BudgetBar } from './Budgets';
 import { request, session } from '../lib/api';
 import { to } from '../lib/paths';
 import { CATEGORIES, category, dateLabel, money, moneyShort, monthLabel, shiftMonth, thisMonth } from '../lib/format';
@@ -32,7 +34,7 @@ function Empty({ onAdd, filtered }) {
 }
 
 export default function Dashboard() {
-  const [user, setUser] = useState(null);
+  const [budgets, setBudgets] = useState(null);
   const [month, setMonth] = useState(thisMonth());
   const [filter, setFilter] = useState('');
   const [items, setItems] = useState([]);
@@ -43,25 +45,17 @@ export default function Dashboard() {
   const [editing, setEditing] = useState(null); // null = closed, {} = new, expense = edit
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
-    if (!session.token()) {
-      window.location.replace(to('/login'));
-      return;
-    }
-    setUser(session.user());
-  }, []);
-
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const q = `month=${month}${filter ? `&category=${filter}` : ''}`;
-      const [list, sum] = await Promise.all([
-        request(`/api/expenses?${q}`, { onSlow: () => setSlow(true) }),
-        request(`/api/expenses/summary?month=${month}`),
-      ]);
+      // The list first: it also adds any recurring expenses that just fell due.
+      const list = await request(`/api/expenses?${q}`, { onSlow: () => setSlow(true) });
+      const [sum, bud] = await Promise.all([request(`/api/expenses/summary?month=${month}`), request(`/api/budgets?month=${month}`)]);
       setItems(list);
       setSummary(sum);
+      setBudgets(bud);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -100,11 +94,6 @@ export default function Dashboard() {
     }
   }
 
-  function logout() {
-    session.clear();
-    window.location.href = to('/login');
-  }
-
   const pieData = useMemo(
     () => (summary?.byCategory || []).map((c) => ({ ...c, total: Number(c.total), label: category(c.category).label })),
     [summary],
@@ -117,21 +106,7 @@ export default function Dashboard() {
   const top = summary?.topCategory;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-600 font-bold text-white">₹</span>
-            <span className="font-semibold text-slate-900">Expense Tracker</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-slate-600 sm:inline">{user?.name}</span>
-            <button onClick={logout} className="rounded-lg px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100">Log out</button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <AppShell active="/dashboard">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <button onClick={() => setMonth(shiftMonth(month, -1))} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-100" aria-label="Previous month">‹</button>
@@ -157,6 +132,18 @@ export default function Dashboard() {
           <Stat label="Daily average" value={summary ? money(summary.dailyAverage) : '—'} sub={isCurrent ? 'so far this month' : undefined} />
           <Stat label="Top category" value={top ? category(top.category).label : '—'} sub={top ? money(top.total) : undefined} />
         </section>
+
+        {budgets?.budgets?.length > 0 && (
+          <section className="rounded-xl border border-slate-200 bg-white p-5" aria-label="Budgets">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-900">Budgets</h2>
+              <a href={to('/budgets')} className="text-sm text-emerald-700 hover:underline">Manage</a>
+            </div>
+            <ul className="mt-3 grid gap-x-8 gap-y-4 md:grid-cols-2">
+              {budgets.budgets.slice(0, 4).map((b) => <li key={b.category}><BudgetBar b={b} /></li>)}
+            </ul>
+          </section>
+        )}
 
         <section className="grid gap-4 lg:grid-cols-5">
           <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2">
@@ -234,7 +221,10 @@ export default function Dashboard() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-slate-900">{e.title}</p>
                       <p className="truncate text-sm text-slate-500">
-                        {c.label} · {dateLabel(e.date)}{e.note ? ` · ${e.note}` : ''}
+                        {c.label} · {dateLabel(e.date)}
+                        {e.source === 'RECURRING' && ' · recurring'}
+                        {e.source === 'IMPORT' && ' · imported'}
+                        {e.note && e.source === 'MANUAL' ? ` · ${e.note}` : ''}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3">
@@ -250,7 +240,6 @@ export default function Dashboard() {
             </ul>
           )}
         </section>
-      </main>
 
       {editing && <ExpenseDialog expense={editing.id ? editing : null} onClose={() => setEditing(null)} onSave={save} />}
       {toast && (
@@ -258,6 +247,6 @@ export default function Dashboard() {
           {toast}
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }

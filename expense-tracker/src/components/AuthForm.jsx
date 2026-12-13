@@ -3,6 +3,7 @@ import { Formik, Form, Field, ErrorMessage } from 'formik';
 import * as Yup from 'yup';
 import { apiConfigured, request, session, wakeServer } from '../lib/api';
 import { to } from '../lib/paths';
+import { startDemo } from '../lib/demo';
 
 const schemas = {
   login: Yup.object({
@@ -48,6 +49,21 @@ export default function AuthForm({ mode }) {
     if (new URLSearchParams(location.search).has('expired')) setBanner('Your session expired. Please log in again.');
     wakeServer();
   }, []);
+
+  const [demo, setDemo] = useState(false);
+  async function tryDemo() {
+    setBanner('');
+    setDemo(true);
+    try {
+      await startDemo(() => setSlow(true));
+      window.location.href = to('/dashboard');
+    } catch (err) {
+      session.clear();
+      setBanner(err.message);
+      setDemo(false);
+      setSlow(false);
+    }
+  }
 
   async function submit(values, { setSubmitting, setErrors }) {
     setBanner('');
@@ -122,6 +138,21 @@ export default function AuthForm({ mode }) {
               </Form>
             )}
           </Formik>
+
+          <div className="mt-6 border-t border-slate-100 pt-6 text-center">
+            <button
+              type="button"
+              onClick={tryDemo}
+              disabled={demo}
+              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-medium text-slate-800 transition hover:bg-slate-50 disabled:cursor-progress disabled:opacity-70"
+            >
+              {demo ? 'Setting up a demo account…' : 'Explore with a demo account'}
+            </button>
+            <p className="mt-2 text-xs text-slate-500">
+              A fresh account with four months of spending, budgets, bills and a shared trip.{' '}
+              <a href={to('/how-settle-up-works')} className="underline hover:text-slate-700">How settle-up works</a>
+            </p>
+          </div>
 
           <p className="mt-6 text-center text-sm text-slate-600">
             {isLogin ? "Don't have an account? " : 'Already have an account? '}
